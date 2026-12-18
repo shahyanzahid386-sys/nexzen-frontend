@@ -1,0 +1,190 @@
+@import 'tailwindcss';
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Design tokens — palette, typography and dark/light themes carried
+   over unchanged from the original styles.css.
+------------------------------------------------------------------- */
+:root {
+  --bg-primary: #07090f;
+  --bg-secondary: #0d111c;
+  --bg-card: #111625;
+  --bg-card-hover: #161d31;
+  --text-primary: #f8fafc;
+  --text-secondary: #a1a9c2;
+  --text-muted: #6e7794;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --sh-card: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+  --sh-float: 0 24px 50px -15px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='light'] {
+  --bg-primary: #eff1f8;
+  --bg-secondary: #f8f9fc;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f4f6fb;
+  --text-primary: #0b0f1a;
+  --text-secondary: #475069;
+  --text-muted: #6c758e;
+  --border-subtle: #c9cfdf;
+  --border-strong: #9ea8c2;
+
+  --sh-card: 0 12px 28px -10px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --sh-float: 0 20px 38px -12px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+/* Expose tokens as Tailwind utilities: bg-canvas, text-fg-2, border-line, text-brand ... */
+@theme {
+  --font-sans: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-primary);
+  --color-canvas-2: var(--bg-secondary);
+  --color-surface: var(--bg-card);
+  --color-surface-hover: var(--bg-card-hover);
+  --color-fg: var(--text-primary);
+  --color-fg-2: var(--text-secondary);
+  --color-fg-3: var(--text-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  --color-brand: #635bff;
+  --color-aqua: #00d4ff;
+  --color-coral: #ff5c8a;
+  --color-grape: #a78bfa;
+  --color-lime: #b8f36b;
+  --color-tangerine: #ffb86b;
+
+  --shadow-card: var(--sh-card);
+  --shadow-float: var(--sh-float);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
+  }
+
+  /* Tailwind v4 resets buttons to the default cursor; the original used pointer. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: #635bff;
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid #635bff;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Component classes that depend on theme variables and hover states.
+   Kept as CSS because they are used across many components.
+------------------------------------------------------------------- */
+@layer components {
+  .surface-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--sh-card);
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .surface-card:hover {
+    background-color: var(--bg-card-hover);
+    border-color: var(--border-strong);
+  }
+
+  .hero-float-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--sh-float);
+    transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .hero-float-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--border-strong);
+  }
+
+  .filter-pill {
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+  }
+
+  .filter-pill:hover {
+    border-color: #635bff;
+    color: var(--text-primary);
+  }
+
+  .filter-pill.active {
+    background-color: #635bff;
+    border-color: #635bff;
+    color: #fff;
+  }
+}
+
+/* Branded scrollbar (from the original) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 91, 255, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 91, 255, 0.6);
+}
