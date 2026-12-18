@@ -1,4 +1,7 @@
-
+// ============================================================================
+// 1. IMPORTS
+// ============================================================================
+import { Link } from 'react-router-dom'
 import { useInquiry } from '@/context/InquiryContext'
 import usePageTitle from '@/hooks/usePageTitle'
 import { projects } from '@/data/projects'
@@ -16,11 +19,18 @@ import Button from '@/components/Button'
 import ProjectCard from '@/components/ProjectCard'
 import ArticleCard from '@/components/ArticleCard'
 
+// ============================================================================
+// 2. LOCAL UI HELPERS
+// ============================================================================
 function Arrow() {
   return (
-    <svg viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="1.6"
-      className="w-4 h-4">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      className="w-4 h-4"
+    >
       <path d="M5 12h14M13 5l7 7-7 7" />
     </svg>
   )
@@ -28,13 +38,16 @@ function Arrow() {
 
 function Eyebrow({ children }) {
   return (
-    <div className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#999]">
+    <div className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] uppercase text-fg-3">
       <span className="h-px w-7 bg-current" />
       {children}
     </div>
   )
 }
 
+// ============================================================================
+// 3. HOME PAGE COMPONENT
+// ============================================================================
 export default function Home() {
   usePageTitle()
   const { openInquiry } = useInquiry()
@@ -42,10 +55,9 @@ export default function Home() {
   return (
     <PageShell className="max-w-none overflow-hidden pb-0">
 
-      {/* HERO */}
+      {/* --- 01 Hero --- */}
       <section className="px-5 sm:px-10 lg:px-16 pt-16 lg:pt-28 pb-20 lg:pb-32">
         <div className="mx-auto max-w-[1500px]">
-
           <Reveal>
             <div className="flex justify-between items-center mb-14 lg:mb-24">
               <Eyebrow>Independent creative studio</Eyebrow>
@@ -96,8 +108,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* INTRO / STATS */}
-      <section className="bg-[#F0F0ED] dark:bg-[#F0F0ED] border-y border-[#E2E2DE] px-5 sm:px-10 lg:px-16 py-20 lg:py-28">
+      {/* --- 02 Intro / Stats (theme-aware) --- */}
+      <section className="bg-surface border-y border-line px-5 sm:px-10 lg:px-16 py-20 lg:py-28">
         <div className="max-w-[1500px] mx-auto grid lg:grid-cols-2 gap-16">
           <Reveal>
             <Eyebrow>A different perspective</Eyebrow>
@@ -134,7 +146,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SELECTED WORK */}
+      {/* --- 03 Selected Work --- */}
       <section className="px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
         <div className="max-w-[1500px] mx-auto">
           <Reveal>
@@ -145,9 +157,12 @@ export default function Home() {
                   Selected <span className="italic font-normal">work.</span>
                 </h2>
               </div>
-              <a href="/work" className="hidden sm:flex items-center gap-3 text-sm border-b border-current pb-2 text-fg">
+              <Link
+                to="/work"
+                className="hidden sm:flex items-center gap-3 text-sm border-b border-current pb-2 text-fg hover:text-brand transition-colors"
+              >
                 View all projects <Arrow />
-              </a>
+              </Link>
             </div>
           </Reveal>
 
@@ -161,11 +176,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SERVICES */}
-      <section className="bg-[#111] text-white px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
+      {/* --- 04 Services (dark contrast band) --- */}
+      <section className="bg-[#111111] text-white px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
         <div className="max-w-[1500px] mx-auto">
           <Reveal>
-            <Eyebrow>What we do</Eyebrow>
+            <div className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] uppercase text-white/50">
+              <span className="h-px w-7 bg-current" />
+              What we do
+            </div>
             <div className="grid lg:grid-cols-2 gap-12 mt-8 mb-20">
               <h2 className="text-5xl sm:text-7xl tracking-[-0.07em] leading-[0.98] font-semibold">
                 Ideas into
@@ -202,10 +220,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* NEW: OUR PROCESS */}
-      <section className="bg-[#F0F0ED] dark:bg-[#F0F0ED] px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
+      {/* --- 05 Our Process (theme-aware) --- */}
+      <section className="bg-surface border-b border-line px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
         <div className="max-w-[1500px] mx-auto">
-
           <Reveal>
             <div className="grid lg:grid-cols-2 gap-12 mb-16 lg:mb-24">
               <div>
@@ -229,7 +246,6 @@ export default function Home() {
             {WORK_PROCESS.map((step, i) => (
               <Reveal key={step.n} delay={stagger(i)}>
                 <div className="group grid grid-cols-[48px_1fr] sm:grid-cols-[90px_1fr_1fr_auto] gap-5 sm:gap-8 items-start sm:items-center py-8 lg:py-10 border-b border-line">
-
                   <span className="text-xs text-fg-3 pt-2 sm:pt-0">
                     {step.n}
                   </span>
@@ -252,8 +268,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* APPROACH */}
-      <section className="bg-surface border-y border-line px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
+      {/* --- 06 Approach (theme-aware) --- */}
+      <section className="bg-page border-b border-line px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
         <div className="max-w-[1500px] mx-auto grid lg:grid-cols-2 gap-16">
           <Reveal>
             <Eyebrow>Our philosophy</Eyebrow>
@@ -287,13 +303,14 @@ export default function Home() {
         </div>
       </section>
 
-
-      {/* WHY NEXZEN */}
+      {/* --- 07 Why Nexzen (dark contrast band) --- */}
       <section className="bg-[#111111] text-white px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
         <div className="max-w-[1500px] mx-auto">
-
           <Reveal>
-            <Eyebrow>Why Nexzen</Eyebrow>
+            <div className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] uppercase text-white/50">
+              <span className="h-px w-7 bg-current" />
+              Why Nexzen
+            </div>
 
             <div className="grid lg:grid-cols-2 gap-12 mt-8 mb-16 lg:mb-24">
               <h2 className="text-5xl sm:text-7xl font-semibold tracking-[-0.07em] leading-[0.98] text-white">
@@ -311,8 +328,7 @@ export default function Home() {
           </Reveal>
 
           <div className="grid md:grid-cols-2 border-t border-white/20">
-
-            {/* TYPICAL AGENCY */}
+            {/* Typical Agency */}
             <div className="py-10 md:pr-12 md:border-r border-white/20">
               <Reveal>
                 <p className="text-[10px] uppercase tracking-[0.2em] text-white/45 mb-7">
@@ -340,7 +356,7 @@ export default function Home() {
               </div>
             </div>
 
-            {/* NEXZEN DIGITAL */}
+            {/* Nexzen Digital */}
             <div className="py-10 md:pl-12">
               <Reveal>
                 <p className="text-[10px] uppercase tracking-[0.2em] text-white/45 mb-7">
@@ -367,14 +383,12 @@ export default function Home() {
                 ))}
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
-
-      {/* JOURNAL */}
-      <section className="bg-[#F0F0ED] dark:bg-[#F0F0ED] border-y border-[#E2E2DE] px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
+      {/* --- 08 Journal (theme-aware) --- */}
+      <section className="bg-surface border-y border-line px-5 sm:px-10 lg:px-16 py-24 lg:py-32">
         <div className="max-w-[1500px] mx-auto">
           <Reveal>
             <Eyebrow>Thoughts and perspectives</Eyebrow>
@@ -393,7 +407,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FINAL CTA */}
+      {/* --- 09 Final CTA --- */}
       <section className="px-5 sm:px-10 lg:px-16 py-28 lg:py-40">
         <div className="max-w-[1500px] mx-auto">
           <Reveal>
