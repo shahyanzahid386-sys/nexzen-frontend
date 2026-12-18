@@ -1,11 +1,18 @@
+// ============================================================================
+// 1. IMPORTS & SUPABASE CONFIG
+// ============================================================================
 import { useRef, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
 import { SERVICES, BUDGETS } from '@/data/services'
 import { useToast } from '@/context/ToastContext'
 import Button from './Button'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
+// ============================================================================
+// 2. VALIDATION & FIELD HELPERS
+// ============================================================================
 export function validate(v) {
   const e = {}
   if (!v.name.trim()) e.name = 'Please enter your name.'
@@ -20,8 +27,7 @@ export function validate(v) {
 }
 
 const inputClass = (invalid) =>
-  `surface-card w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-colors focus:border-brand ${
-    invalid ? 'border-coral' : ''
+  `surface-card w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-colors focus:border-brand ${invalid ? 'border-coral' : ''
   }`
 
 function Field({ id, label, error, children }) {
@@ -40,13 +46,31 @@ function Field({ id, label, error, children }) {
   )
 }
 
+// ============================================================================
+// 3. MAIN COMPONENT & SUPABASE SUBMIT HANDLER
+// ============================================================================
 /**
  * Project inquiry form with client-side validation. Used in the modal and on /contact.
- * There is no backend: on a valid submit it shows a confirmation toast and resets.
+ * Submits directly to the Supabase `inquiries` table.
  */
-export default function InquiryForm({ defaultService = '', idPrefix = 'inquiry', submitLabel = 'Send Project Brief', onSuccess }) {
-  const initialService = SERVICES.some((s) => s.title === defaultService) ? defaultService : SERVICES[0].title
-  const empty = { name: '', email: '', service: initialService, budget: BUDGETS[0], message: '' }
+export default function InquiryForm({
+  defaultService = '',
+  idPrefix = 'inquiry',
+  source = 'modal',
+  submitLabel = 'Send Project Brief',
+  onSuccess,
+}) {
+  const initialService = SERVICES.some((s) => s.title === defaultService)
+    ? defaultService
+    : SERVICES[0].title
+
+  const empty = {
+    name: '',
+    email: '',
+    service: initialService,
+    budget: BUDGETS[0],
+    message: '',
+  }
 
   const [values, setValues] = useState(empty)
   const [touched, setTouched] = useState({})
@@ -67,9 +91,11 @@ export default function InquiryForm({ defaultService = '', idPrefix = 'inquiry',
     onBlur: () => setTouched((t) => ({ ...t, [name]: true })),
   })
 
-  const handleSubmit = (e) => {
+  // --- Insert inquiry into Supabase ---
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (submitting) return
+
     const current = validate(values)
     const keys = Object.keys(current)
     if (keys.length) {
@@ -77,25 +103,60 @@ export default function InquiryForm({ defaultService = '', idPrefix = 'inquiry',
       formRef.current?.elements[keys[0]]?.focus()
       return
     }
+
     setSubmitting(true)
-    // Simulated send — replace with a real request (fetch/POST) when a backend exists.
-    setTimeout(() => {
-      setSubmitting(false)
-      setValues(empty)
-      setTouched({})
-      showToast('Project brief received! We will respond within 24 hours.')
-      onSuccess?.()
-    }, 600)
+
+    const { error } = await supabase.from('inquiries').insert([
+      {
+        name: values.name.trim(),
+        email: values.email.trim(),
+        service: values.service,
+        budget: values.budget,
+        message: values.message.trim(),
+        source,
+        status: 'new',
+      },
+    ])
+
+    setSubmitting(false)
+
+    if (error) {
+      console.error('Inquiry submission failed:', error)
+      showToast('Something went wrong. Please try again.')
+      return
+    }
+
+    setValues(empty)
+    setTouched({})
+    showToast('Project brief received! We will respond within 24 hours.')
+    onSuccess?.()
   }
 
+  // ==========================================================================
+  // 4. RENDER
+  // ==========================================================================
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
       <Field id={`${idPrefix}-name`} label="Your Name" error={show('name')}>
-        <input {...bind('name')} type="text" autoComplete="name" placeholder="Alex Morgan" className={inputClass(show('name'))} />
+        <input
+          {...bind('name')}
+          type="text"
+          autoComplete="name"
+          placeholder="Alex Morgan"
+          className={inputClass(show('name'))}
+        />
       </Field>
+
       <Field id={`${idPrefix}-email`} label="Work Email" error={show('email')}>
-        <input {...bind('email')} type="email" autoComplete="email" placeholder="alex@company.com" className={inputClass(show('email'))} />
+        <input
+          {...bind('email')}
+          type="email"
+          autoComplete="email"
+          placeholder="alex@company.com"
+          className={inputClass(show('email'))}
+        />
       </Field>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field id={`${idPrefix}-service`} label="Service" error={show('service')}>
           <select {...bind('service')} className={inputClass(show('service'))}>
@@ -106,6 +167,7 @@ export default function InquiryForm({ defaultService = '', idPrefix = 'inquiry',
             ))}
           </select>
         </Field>
+
         <Field id={`${idPrefix}-budget`} label="Estimated Budget" error={show('budget')}>
           <select {...bind('budget')} className={inputClass(show('budget'))}>
             {BUDGETS.map((b) => (
@@ -116,6 +178,7 @@ export default function InquiryForm({ defaultService = '', idPrefix = 'inquiry',
           </select>
         </Field>
       </div>
+
       <Field id={`${idPrefix}-message`} label="Project Brief" error={show('message')}>
         <textarea
           {...bind('message')}
@@ -124,6 +187,7 @@ export default function InquiryForm({ defaultService = '', idPrefix = 'inquiry',
           className={`${inputClass(show('message'))} resize-y`}
         />
       </Field>
+
       <Button type="submit" size="form" disabled={submitting}>
         {submitting && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {submitting ? 'Sending…' : submitLabel}

@@ -1,13 +1,20 @@
-
+// ============================================================================
+// 1. IMPORTS & SUPABASE FETCH CONFIG
+// ============================================================================
+import { useEffect, useState } from 'react'
 import usePageTitle from '@/hooks/usePageTitle'
 import { useInquiry } from '@/context/InquiryContext'
-import { SERVICES } from '@/data/services'
+import { supabase } from '@/lib/supabase'
+import { SERVICES as fallbackServices } from '@/data/services'
 import { ENGAGEMENT_MODELS } from '@/data/site'
 import PageShell from '@/components/PageShell'
 import BackBar from '@/components/BackBar'
 import Button from '@/components/Button'
 import Reveal, { stagger } from '@/components/Reveal'
 
+// ============================================================================
+// 2. STATIC SECTION DATA & LAYOUT HELPERS
+// ============================================================================
 const CAPABILITIES = [
   {
     number: '01',
@@ -130,15 +137,47 @@ function SectionLabel({ children }) {
   )
 }
 
+// ============================================================================
+// 3. MAIN COMPONENT & SUPABASE SERVICES FETCH
+// ============================================================================
 export default function Services() {
   usePageTitle('Services')
 
   const { openInquiry } = useInquiry()
+  const [services, setServices] = useState(fallbackServices)
 
+  // --- Fetch services from Supabase with static fallback ---
+  useEffect(() => {
+    let active = true
+
+    async function loadServices() {
+      const { data, error } = await supabase
+        .from('services')
+        .select('*')
+        .order('created_at', { ascending: true })
+
+      if (!active || error || !Array.isArray(data) || data.length === 0) return
+
+      const published = data.filter((row) =>
+        row.published === undefined ? true : Boolean(row.published)
+      )
+      if (published.length > 0) {
+        setServices(published)
+      }
+    }
+
+    loadServices()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // ==========================================================================
+  // 4. RENDER
+  // ==========================================================================
   return (
     <PageShell className="mx-auto w-full max-w-[1500px] space-y-0 pt-8">
-
-      {/* TOP BAR */}
+      {/* --- Top bar --- */}
       <div className="px-5 sm:px-10 lg:px-16">
         <BackBar>
           <span className="text-xs font-semibold text-fg-3">
@@ -147,7 +186,7 @@ export default function Services() {
         </BackBar>
       </div>
 
-      {/* 01 — HERO */}
+      {/* --- 01 Hero --- */}
       <section className="px-5 pb-24 pt-16 sm:px-10 sm:pb-32 sm:pt-24 lg:px-16">
         <Reveal>
           <div className="mb-8 flex items-center gap-3">
@@ -191,7 +230,7 @@ export default function Services() {
         </Reveal>
       </section>
 
-      {/* 02 — INTRODUCTION */}
+      {/* --- 02 Introduction --- */}
       <section
         className={`${FULL_WIDTH_SECTION} border-y border-white/10 py-20 sm:py-28`}
       >
@@ -237,7 +276,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 03 — SERVICES */}
+      {/* --- 03 Live Services List --- */}
       <section
         id="services-list"
         className={`${FULL_WIDTH_SECTION} border-y border-white/10 py-20 sm:py-28`}
@@ -264,8 +303,8 @@ export default function Services() {
           </Reveal>
 
           <div className="mt-14 divide-y divide-white/15 border-y border-white/15">
-            {SERVICES.map((service, i) => (
-              <Reveal key={service.title} delay={stagger(i % 3)}>
+            {services.map((service, i) => (
+              <Reveal key={service.id || service.title} delay={stagger(i % 3)}>
                 <div className="grid gap-6 py-9 md:grid-cols-[80px_1fr_1fr] md:gap-10">
                   <span className="text-sm font-semibold text-aqua">
                     {String(i + 1).padStart(2, '0')}
@@ -277,7 +316,7 @@ export default function Services() {
                     </h3>
 
                     <p className="mt-4 max-w-md text-sm leading-relaxed text-white/50">
-                      {service.description}
+                      {service.description || service.summary}
                     </p>
                   </div>
 
@@ -300,7 +339,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 04 — CAPABILITIES */}
+      {/* --- 04 Capabilities --- */}
       <section
         className={`${FULL_WIDTH_SECTION} border-y border-white/10 py-24 sm:py-32`}
       >
@@ -356,7 +395,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 05 — EXPERTISE */}
+      {/* --- 05 Expertise --- */}
       <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <Reveal>
@@ -387,10 +426,8 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 06 — APPROACH */}
-      <section
-        className={`${FULL_WIDTH_SECTION} py-24 sm:py-32`}
-      >
+      {/* --- 06 Approach --- */}
+      <section className={`${FULL_WIDTH_SECTION} py-24 sm:py-32`}>
         <div className={INNER_CONTAINER}>
           <Reveal>
             <SectionLabel>05 / How We Think</SectionLabel>
@@ -425,7 +462,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 07 — INDUSTRIES */}
+      {/* --- 07 Industries --- */}
       <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
         <Reveal>
           <SectionLabel>06 / Who We Work With</SectionLabel>
@@ -467,7 +504,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 08 — WHY NEXZEN */}
+      {/* --- 08 Why Nexzen --- */}
       <section
         className={`${FULL_WIDTH_SECTION} border-y border-white/10 py-24 sm:py-32`}
       >
@@ -504,7 +541,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 09 — PROCESS */}
+      {/* --- 09 Process --- */}
       <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
         <Reveal>
           <SectionLabel>08 / Our Process</SectionLabel>
@@ -540,10 +577,8 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 10 — ENGAGEMENT MODELS */}
-      <section
-        className={`${FULL_WIDTH_SECTION} py-24 sm:py-32`}
-      >
+      {/* --- 10 Engagement Models --- */}
+      <section className={`${FULL_WIDTH_SECTION} py-24 sm:py-32`}>
         <div className={INNER_CONTAINER}>
           <Reveal>
             <SectionLabel>09 / Working Together</SectionLabel>
@@ -593,7 +628,7 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 11 — FAQ */}
+      {/* --- 11 FAQ --- */}
       <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <Reveal>
@@ -632,10 +667,8 @@ export default function Services() {
         </div>
       </section>
 
-      {/* 12 — FINAL CTA */}
-      <section
-        className={`${FULL_WIDTH_SECTION} mb-10 py-20 sm:py-28`}
-      >
+      {/* --- 12 Final CTA --- */}
+      <section className={`${FULL_WIDTH_SECTION} mb-10 py-20 sm:py-28`}>
         <div className={INNER_CONTAINER}>
           <Reveal>
             <SectionLabel>11 / Start Something</SectionLabel>
@@ -661,7 +694,6 @@ export default function Services() {
           </Reveal>
         </div>
       </section>
-
     </PageShell>
   )
 }

@@ -1,8 +1,15 @@
-
+// ============================================================================
+// 1. IMPORTS & LAYOUT CONSTANTS
+// ============================================================================
+import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import usePageTitle from '@/hooks/usePageTitle'
-import { getArticle, getNextArticle } from '@/data/articles'
+import { supabase } from '@/lib/supabase'
+import {
+  getArticle as getFallbackArticle,
+  getNextArticle as getFallbackNextArticle,
+} from '@/data/articles'
 import PageShell from '@/components/PageShell'
 import BackBar from '@/components/BackBar'
 import Img from '@/components/Img'
@@ -23,19 +30,115 @@ function SectionLabel({ children }) {
   )
 }
 
+// ============================================================================
+// 2. DATA NORMALIZER (Supabase Row -> ArticleDetail UI Shape)
+// ============================================================================
+const parseContent = (content) => {
+  if (Array.isArray(content)) return content.filter(Boolean)
+  if (typeof content === 'string') {
+    return content
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+  }
+  return []
+}
+
+const normalizeArticle = (row) =>
+  row
+    ? {
+      ...row,
+      excerpt: row.excerpt || row.summary || '',
+      image: row.image || row.cover_image || row.coverImage || '',
+      date:
+        row.date ||
+        (row.published_at || row.created_at
+          ? new Date(row.published_at || row.created_at).toLocaleDateString(
+            'en-US',
+            { month: 'short', day: 'numeric', year: 'numeric' }
+          )
+          : ''),
+      readTime: row.read_time || row.readTime || '4 min read',
+      content: parseContent(row.content),
+    }
+    : null
+
+// ============================================================================
+// 3. MAIN COMPONENT & SUPABASE FETCH
+// ============================================================================
 export default function ArticleDetail() {
   const { slug } = useParams()
-  const article = getArticle(slug)
-  const next = getNextArticle(slug)
+
+  const fallbackCurrent = normalizeArticle(getFallbackArticle(slug))
+  const fallbackNext = normalizeArticle(getFallbackNextArticle(slug))
+
+  const [article, setArticle] = useState(fallbackCurrent)
+  const [next, setNext] = useState(fallbackNext)
+  const [loading, setLoading] = useState(!fallbackCurrent)
 
   usePageTitle(article?.title)
 
+  // --- Fetch current article + next published article from Supabase ---
+  useEffect(() => {
+    let active = true
+
+    async function loadArticle() {
+      setLoading(!fallbackCurrent)
+
+      const { data: currentRow, error } = await supabase
+        .from('journal_posts')
+        .select('*')
+        .eq('slug', slug)
+        .eq('published', true)
+        .maybeSingle()
+
+      if (!active) return
+
+      if (!error && currentRow) {
+        setArticle(normalizeArticle(currentRow))
+
+        const { data: allRows } = await supabase
+          .from('journal_posts')
+          .select('*')
+          .eq('published', true)
+          .order('created_at', { ascending: false })
+
+        if (active && Array.isArray(allRows) && allRows.length > 1) {
+          const idx = allRows.findIndex((item) => item.slug === slug)
+          const nextRow =
+            idx >= 0 ? allRows[(idx + 1) % allRows.length] : allRows[0]
+          setNext(nextRow?.slug !== slug ? normalizeArticle(nextRow) : null)
+        }
+      } else {
+        setArticle(fallbackCurrent)
+        setNext(fallbackNext)
+      }
+
+      setLoading(false)
+    }
+
+    loadArticle()
+    return () => {
+      active = false
+    }
+  }, [slug])
+
+  if (loading && !article) {
+    return (
+      <PageShell className="mx-auto w-full max-w-[1500px] px-5 py-24 text-sm text-fg-3 sm:px-10 lg:px-16">
+        Loading article...
+      </PageShell>
+    )
+  }
+
   if (!article) return <NotFound kind="article" />
 
+  // ==========================================================================
+  // 4. RENDER
+  // ==========================================================================
   return (
     <PageShell className="mx-auto w-full max-w-[1500px] space-y-0 pt-8">
-
-      {/* TOP BAR */}
+      {/* --- Top bar --- */}
       <div className="px-5 sm:px-10 lg:px-16">
         <BackBar to="/journal" label="Back to Journal">
           <div className="flex flex-wrap items-center justify-end gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-fg-3">
@@ -48,7 +151,7 @@ export default function ArticleDetail() {
         </BackBar>
       </div>
 
-      {/* ARTICLE HERO */}
+      {/* --- Article hero --- */}
       <section className="px-5 pb-16 pt-16 sm:px-10 sm:pb-24 lg:px-16">
         <Reveal>
           <SectionLabel>THE JOURNAL / {article.category}</SectionLabel>
@@ -72,7 +175,7 @@ export default function ArticleDetail() {
         </Reveal>
       </section>
 
-      {/* ARTICLE IMAGE */}
+      {/* --- Article image --- */}
       <section className="px-5 sm:px-10 lg:px-16">
         <Reveal>
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface">
@@ -90,11 +193,10 @@ export default function ArticleDetail() {
         </Reveal>
       </section>
 
-      {/* ARTICLE CONTENT */}
+      {/* --- Article content --- */}
       <section className="px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
         <div className="grid gap-12 lg:grid-cols-[220px_minmax(0,760px)_1fr]">
-
-          {/* ARTICLE META */}
+          {/* Sidebar meta */}
           <aside>
             <div className="border-t border-line pt-5 lg:sticky lg:top-24">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-fg-3">
@@ -123,7 +225,7 @@ export default function ArticleDetail() {
             </div>
           </aside>
 
-          {/* READING COLUMN */}
+          {/* Reading column */}
           <article className="min-w-0">
             <Reveal>
               <SectionLabel>THE STORY</SectionLabel>
@@ -170,7 +272,7 @@ export default function ArticleDetail() {
         </div>
       </section>
 
-      {/* NEXT ARTICLE */}
+      {/* --- Next article --- */}
       {next && next.slug !== article.slug && (
         <section className={`${FULL_WIDTH_SECTION} py-16 sm:py-24`}>
           <div className={INNER_CONTAINER}>
@@ -214,7 +316,6 @@ export default function ArticleDetail() {
           </div>
         </section>
       )}
-
     </PageShell>
   )
 }

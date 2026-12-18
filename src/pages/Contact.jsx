@@ -1,4 +1,6 @@
-
+// ============================================================================
+// 1. IMPORTS & LAYOUT CONSTANTS
+// ============================================================================
 import usePageTitle from '@/hooks/usePageTitle'
 import { CONTACT_STEPS } from '@/data/site'
 import PageShell from '@/components/PageShell'
@@ -21,13 +23,18 @@ function SectionLabel({ children }) {
   )
 }
 
+// ============================================================================
+// 2. MAIN COMPONENT
+// ============================================================================
 export default function Contact() {
   usePageTitle('Contact')
 
+  // ==========================================================================
+  // 3. RENDER
+  // ==========================================================================
   return (
     <PageShell className="mx-auto w-full max-w-[1500px] space-y-0 pt-8">
-
-      {/* HEADER */}
+      {/* --- Header --- */}
       <div className="px-5 sm:px-10 lg:px-16">
         <BackBar>
           <span className="text-xs font-semibold text-fg-3">
@@ -36,7 +43,7 @@ export default function Contact() {
         </BackBar>
       </div>
 
-      {/* HERO */}
+      {/* --- Hero --- */}
       <section className="px-5 pb-20 pt-16 sm:px-10 sm:pb-28 lg:px-16">
         <Reveal>
           <SectionLabel>LET'S MAKE SOMETHING MATTER</SectionLabel>
@@ -75,11 +82,10 @@ export default function Contact() {
         </Reveal>
       </section>
 
-      {/* CONTACT FORM + PROCESS */}
+      {/* --- Contact form & process --- */}
       <section className="px-5 pb-20 sm:px-10 sm:pb-28 lg:px-16">
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-16">
-
-          {/* FORM */}
+          {/* Inquiry form column */}
           <div className="lg:col-span-7">
             <Reveal>
               <div className="mb-8">
@@ -114,12 +120,12 @@ export default function Contact() {
                   </span>
                 </div>
 
-                <InquiryForm idPrefix="contact" />
+                <InquiryForm idPrefix="contact" source="contact_page" />
               </div>
             </Reveal>
           </div>
 
-          {/* PROCESS */}
+          {/* Process sidebar */}
           <aside className="lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <Reveal>
@@ -175,7 +181,7 @@ export default function Contact() {
         </div>
       </section>
 
-      {/* CLOSING SECTION */}
+      {/* --- Closing section --- */}
       <section className={`${FULL_WIDTH_SECTION} py-20 sm:py-28`}>
         <div className={INNER_CONTAINER}>
           <Reveal>
@@ -199,7 +205,6 @@ export default function Contact() {
           </Reveal>
         </div>
       </section>
-
     </PageShell>
   )
 }

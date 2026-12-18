@@ -1,8 +1,15 @@
-
-import { useMemo, useState } from 'react'
+// ============================================================================
+// 1. IMPORTS & LAYOUT CONSTANTS
+// ============================================================================
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import usePageTitle from '@/hooks/usePageTitle'
-import { articles, articleCategories } from '@/data/articles'
+import { supabase } from '@/lib/supabase'
+import {
+  articles as fallbackArticles,
+  articleCategories as fallbackCategories,
+} from '@/data/articles'
 import PageShell from '@/components/PageShell'
 import BackBar from '@/components/BackBar'
 import FilterPills from '@/components/FilterPills'
@@ -27,31 +34,81 @@ function SectionLabel({ children }) {
   )
 }
 
+// ============================================================================
+// 2. DATA NORMALIZER (Supabase Row -> Journal UI Shape)
+// ============================================================================
+const normalizeArticle = (row) => ({
+  ...row,
+  excerpt: row.excerpt || row.summary || '',
+  image: row.image || row.cover_image || row.coverImage || '',
+  date:
+    row.date ||
+    (row.published_at || row.created_at
+      ? new Date(row.published_at || row.created_at).toLocaleDateString(
+        'en-US',
+        { month: 'short', day: 'numeric', year: 'numeric' }
+      )
+      : ''),
+  readTime: row.read_time || row.readTime || '4 min read',
+})
+
+// ============================================================================
+// 3. MAIN COMPONENT & SUPABASE FETCH
+// ============================================================================
 export default function Journal() {
   usePageTitle('Journal')
 
+  const [articles, setArticles] = useState(fallbackArticles)
   const [filter, setFilter] = useState(ALL)
+
+  // --- Fetch published articles from Supabase with static fallback ---
+  useEffect(() => {
+    let active = true
+
+    async function loadArticles() {
+      const { data, error } = await supabase
+        .from('journal_posts')
+        .select('*')
+        .eq('published', true)
+        .order('created_at', { ascending: false })
+
+      if (!active || error || !Array.isArray(data) || data.length === 0) return
+
+      setArticles(data.map(normalizeArticle))
+    }
+
+    loadArticles()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // --- Dynamic categories derived from loaded articles ---
+  const articleCategories = useMemo(() => {
+    const derived = [...new Set(articles.map((a) => a.category).filter(Boolean))]
+    return derived.length > 0 ? derived : fallbackCategories
+  }, [articles])
 
   const visible = useMemo(
     () =>
       filter === ALL
         ? articles
         : articles.filter((article) => article.category === filter),
-    [filter],
+    [articles, filter]
   )
 
   const featured = articles[0]
 
-  const archive = visible.filter(
-    (article) => article.slug !== featured?.slug,
-  )
+  const archive = visible.filter((article) => article.slug !== featured?.slug)
 
   const showFeatured = filter === ALL && featured
 
+  // ==========================================================================
+  // 4. RENDER
+  // ==========================================================================
   return (
     <PageShell className="mx-auto w-full max-w-[1500px] space-y-0 pt-8">
-
-      {/* HEADER */}
+      {/* --- Header --- */}
       <div className="px-5 sm:px-10 lg:px-16">
         <BackBar>
           <span className="text-xs font-semibold text-fg-3">
@@ -60,7 +117,7 @@ export default function Journal() {
         </BackBar>
       </div>
 
-      {/* HERO */}
+      {/* --- Hero --- */}
       <section className="px-5 pb-20 pt-16 sm:px-10 sm:pb-28 lg:px-16">
         <Reveal>
           <SectionLabel>THE NEXZEN JOURNAL / VOL. 01</SectionLabel>
@@ -101,7 +158,7 @@ export default function Journal() {
         </Reveal>
       </section>
 
-      {/* FEATURED ARTICLE */}
+      {/* --- Featured article --- */}
       {showFeatured && (
         <section className={`${FULL_WIDTH_SECTION} py-16 sm:py-24`}>
           <div className={INNER_CONTAINER}>
@@ -116,8 +173,8 @@ export default function Journal() {
                 </span>
               </div>
 
-              <a
-                href={`/journal/${featured.slug}`}
+              <Link
+                to={`/journal/${featured.slug}`}
                 className="group grid gap-9 lg:grid-cols-[1.3fr_0.7fr] lg:items-center"
               >
                 <div className="relative aspect-[5/3] overflow-hidden bg-[#202020]">
@@ -158,13 +215,13 @@ export default function Journal() {
                     </span>
                   </div>
                 </div>
-              </a>
+              </Link>
             </Reveal>
           </div>
         </section>
       )}
 
-      {/* ARTICLE ARCHIVE */}
+      {/* --- Article archive --- */}
       <section
         id="journal-articles"
         className="px-5 py-20 sm:px-10 sm:py-28 lg:px-16"
@@ -219,7 +276,7 @@ export default function Journal() {
         )}
       </section>
 
-      {/* EDITORIAL STATEMENT */}
+      {/* --- Editorial statement --- */}
       <section className={`${FULL_WIDTH_SECTION} py-20 sm:py-28`}>
         <div className={INNER_CONTAINER}>
           <Reveal>
@@ -244,13 +301,12 @@ export default function Journal() {
         </div>
       </section>
 
-      {/* NEWSLETTER */}
+      {/* --- Newsletter --- */}
       <section className="px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
         <Reveal>
           <NewsletterCard />
         </Reveal>
       </section>
-
     </PageShell>
   )
 }
